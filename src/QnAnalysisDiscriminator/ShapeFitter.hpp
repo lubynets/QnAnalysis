@@ -49,9 +49,9 @@ private:
     
   TH1F* histo_all_{nullptr};
   TH1F* histo_sgnl_{nullptr};
-  std::pair<TF1*, TMatrixDSym*> func_bckgr_{nullptr, nullptr};
+  std::pair<TF1*, TMatrixDSym*> func_bckgr_{nullptr, nullptr};    // rename bckgr_fit_ (?)
   TGraphErrors* graph_bckgr_{nullptr};
-  std::pair<TF1*, TMatrixDSym*> func_sgnl_{nullptr, nullptr};
+  std::pair<TF1*, TMatrixDSym*> func_sgnl_{nullptr, nullptr};    // rename sgnl_fit_ (?)
   TGraphErrors* graph_sgnl_{nullptr};
   float chi2_bckgr_fit_{-799.};
   float chi2_sgnl_fit_{-799.};
