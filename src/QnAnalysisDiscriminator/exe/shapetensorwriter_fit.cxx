@@ -81,11 +81,11 @@ int main(int argc, char** argv)
   sct.SetFrame({C_nbins, y_nbins, pT_nbins});
   
   TFile* fileOut = TFile::Open("shapetensor_fit.root", "recreate");
-  fileOut -> mkdir("bckgr_mc_and_bckgr_rec_fit"); // is chi2 between
-  fileOut -> mkdir("sgnl_mc_and_sgnl_rec");       // is chi2 between
-  fileOut -> mkdir("sgnl_mc_and_sgnl_mc_fit");    // is chi2 of fit  
-  fileOut -> mkdir("sgnl_rec_and_sgnl_rec_fit");  // is chi2 of fit
-  fileOut -> mkdir("sgnl_mc_and_sgnl_rec_fit");   // is chi2 between
+  fileOut -> mkdir("bckgr_mc_and_bckgr_rec_fit"); // is chi2 between (hchi2_bckgr_mc_and_bckgr_rec_fit)
+  fileOut -> mkdir("sgnl_mc_and_sgnl_rec");       // is chi2 between (hchi2_sgnl_mc_and_sgnl_rec)
+  fileOut -> mkdir("sgnl_mc_and_sgnl_mc_fit");    // is chi2 of fit  (hchi2_sgnl_mc_fit)
+  fileOut -> mkdir("sgnl_rec_and_sgnl_rec_fit");  // is chi2 of fit  (hchi2_sgnl_rec_fit)
+  fileOut -> mkdir("sgnl_mc_and_sgnl_rec_fit");   // is chi2 between (hchi2_sgnl_mc_and_sgnl_rec_fit)
   
   for(int iC=0; iC<C_nbins; iC++)
     for(int iy=0; iy<y_nbins; iy++)
@@ -104,7 +104,12 @@ int main(int argc, char** argv)
         TCanvas c1("", "", 1500, 900);
         c1.cd();
         histobckgr -> Draw();
-        sftr.GetFuncBckgr() -> Draw("same");
+//         sftr.GetFuncBckgr() -> Draw("same");
+        sftr.GetGraphBckgr()->SetLineColor(kRed);
+        sftr.GetGraphBckgr()->SetLineWidth(2);
+        sftr.GetGraphBckgr()->SetFillStyle(3001);
+        sftr.GetGraphBckgr()->SetFillColor(kRed-4);
+        sftr.GetGraphBckgr() -> Draw("l e3 same");
         c1.Write(binname.c_str());
         
         fileOut -> cd("sgnl_mc_and_sgnl_rec");
@@ -120,8 +125,10 @@ int main(int argc, char** argv)
         c3.cd();
         histosgnl -> Draw();
         ShapeFitter sftr_sgnl_mc(histosgnl);  // can be initialized with any histogram, not important
-        TF1* func_sgnl_fitmc = sftr_sgnl_mc.FitSgnl(histosgnl, mu - 15*sigma, mu + 15*sigma);
-        func_sgnl_fitmc -> Draw("same");
+        TF1* func_sgnl_fitmc = sftr_sgnl_mc.FitSgnl(histosgnl, mu - 15*sigma, mu + 15*sigma).first;
+        func_sgnl_fitmc->SetLineColor(kRed);
+        func_sgnl_fitmc->SetLineWidth(2);
+        func_sgnl_fitmc -> Draw("l e3 same");
         c3.Write(binname.c_str());
         
         fileOut -> cd("sgnl_rec_and_sgnl_rec_fit");
@@ -129,14 +136,24 @@ int main(int argc, char** argv)
         c4.cd();
         sftr.GetHistoSgnl() -> SetLineColor(kBlue);
         sftr.GetHistoSgnl() -> Draw();
-        sftr.GetFuncSgnl() -> Draw("same");
+//         sftr.GetFuncSgnl() -> Draw("same");
+        sftr.GetGraphSgnl()->SetFillStyle(3001);
+        sftr.GetGraphSgnl()->SetFillColor(kRed-4);
+        sftr.GetGraphSgnl()->SetLineColor(kRed);
+        sftr.GetGraphSgnl()->SetLineWidth(2);
+        sftr.GetGraphSgnl() -> Draw("l e3 same");
         c4.Write(binname.c_str());
         
         fileOut -> cd("sgnl_mc_and_sgnl_rec_fit");
         TCanvas c5("", "", 1500, 900);
         c5.cd();
         histosgnl -> Draw();
-        sftr.GetFuncSgnl() -> Draw("same");
+//         sftr.GetFuncSgnl() -> Draw("same");
+        sftr.GetGraphSgnl()->SetFillStyle(3001);
+        sftr.GetGraphSgnl()->SetFillColor(kRed-4);
+        sftr.GetGraphSgnl()->SetLineColor(kRed);
+        sftr.GetGraphSgnl()->SetLineWidth(2);
+        sftr.GetGraphSgnl() -> Draw("l e3 same");
         c5.Write(binname.c_str());
         
         hchi2_bckgr_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, sftr.GetChi2BckgrFit());
