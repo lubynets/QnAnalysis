@@ -125,10 +125,14 @@ int main(int argc, char** argv)
         c3.cd();
         histosgnl -> Draw();
         ShapeFitter sftr_sgnl_mc(histosgnl);  // can be initialized with any histogram, not important
-        TF1* func_sgnl_fitmc = sftr_sgnl_mc.FitSgnl(histosgnl, mu - 15*sigma, mu + 15*sigma).first;
-        func_sgnl_fitmc->SetLineColor(kRed);
-        func_sgnl_fitmc->SetLineWidth(2);
-        func_sgnl_fitmc->Draw("l same");
+        sftr_sgnl_mc.DefineSgnlFunc(histosgnl, mu - 15*sigma, mu + 15*sigma);
+        sftr_sgnl_mc.FitSgnl(histosgnl);
+        TGraphErrors* gr_sgnl_fit = sftr_sgnl_mc.FuncWithErrors({sftr_sgnl_mc.GetFuncSgnl(), sftr_sgnl_mc.GetCovSgnl()});
+        gr_sgnl_fit->SetLineColor(kRed);
+        gr_sgnl_fit->SetLineWidth(2);
+        gr_sgnl_fit->SetFillStyle(3001);
+        gr_sgnl_fit->SetFillColor(kRed-4);
+        gr_sgnl_fit -> Draw("l e3 same");
         c3.Write(binname.c_str());
         
         fileOut -> cd("sgnl_rec_and_sgnl_rec_fit");
