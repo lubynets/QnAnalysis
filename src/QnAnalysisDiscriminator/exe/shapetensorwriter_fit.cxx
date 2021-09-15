@@ -163,7 +163,7 @@ int main(int argc, char** argv)
         hchi2_bckgr_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, sftr.GetChi2BckgrFit());
         hchi2_bckgr_mc_and_bckgr_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTF1(histobckgr, sftr.GetFuncBckgr()));
         hchi2_sgnl_mc_and_sgnl_rec.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTH1F(histosgnl, sftr.GetHistoSgnl()));
-        hchi2_sgnl_mc_fit.SetBinContent(iC+1, iy+1, ipT+1, func_sgnl_fitmc->GetChisquare() / func_sgnl_fitmc->GetNDF());
+        hchi2_sgnl_mc_fit.SetBinContent(iC+1, iy+1, ipT+1, sftr_sgnl_mc.GetFuncSgnl()->GetChisquare() / sftr_sgnl_mc.GetFuncSgnl()->GetNDF());
         hchi2_sgnl_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, sftr.GetChi2SgnlFit());
         hchi2_sgnl_mc_and_sgnl_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTF1(histosgnl, sftr.GetFuncSgnl()));
       }
