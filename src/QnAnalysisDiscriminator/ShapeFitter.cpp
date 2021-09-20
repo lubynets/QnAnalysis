@@ -25,10 +25,13 @@ void ShapeFitter::Fit()
   chi2_bckgr_fit_ = bckgr_fit_->GetChisquare() / bckgr_fit_->GetNDF();
   
   histo_sgnl_ = SubtractBckgr(histo_all_, {bckgr_fit_, bckgr_fit_cov_}, left_external, right_external);
-  DefineSgnlFunc(histo_sgnl_, left_external, right_external);
+  DefineSgnlFunc(histo_sgnl_, left_external, right_external);                 // TODO check if the same ranges as bckgr
   FitSgnl(histo_sgnl_);
   graph_sgnl_ = FuncWithErrors({sgnl_fit_, sgnl_fit_cov_});
   chi2_sgnl_fit_ = sgnl_fit_->GetChisquare() / sgnl_fit_->GetNDF();
+  
+  DefineAllFunc(left_external, right_external);
+  graph_all_ = FuncWithErrors({all_fit_, all_fit_cov_});
 }
 
 TH1F* ShapeFitter::ExcludeInterval(TH1F* histo, float left, float right) const
@@ -102,6 +105,39 @@ TGraphErrors* ShapeFitter::FuncWithErrors(std::pair<TF1*, TMatrixDSym*> f_and_co
   return graph;
 }
 
+void ShapeFitter::DefineAllFunc(float left, float right)
+{
+  const int Npar = 12;
+  all_fit_ = new TF1("all_fit", AllShape, left, right, Npar);
+  
+  const int Npar_bckgr = 4;
+  
+  for(int i=0; i<Npar_bckgr; i++)
+  {
+    all_fit_ -> SetParameter(i, bckgr_fit_->GetParameter(i));
+    double minlimit, maxlimit;
+    bckgr_fit_ -> GetParLimits(i, minlimit ,maxlimit);
+    all_fit_ -> SetParLimits(i, minlimit ,maxlimit);
+  }
+  
+  const int Npar_sgnl = 8;
+  
+  for(int i=0; i<Npar_sgnl; i++)
+  {
+    all_fit_ -> SetParameter(Npar_bckgr+i, sgnl_fit_->GetParameter(i));
+    double minlimit, maxlimit;
+    sgnl_fit_ -> GetParLimits(i, minlimit, maxlimit);
+    all_fit_ -> SetParLimits(Npar_bckgr+i, minlimit, maxlimit);
+  }
+  
+  all_fit_cov_ = new TMatrixDSym(all_fit_->GetNpar());
+}
+
+double AllShape(double* x, double* par)
+{
+  return BckgrShape(x, par) + SgnlShape(x, &par[4]);          // TODO generalize # of parameters smhw. Maybe with functors? They should have getters...
+}
+
 void ShapeFitter::FitBckgr(TH1F* histo)
 {
   TFitResultPtr frptr = histo -> Fit(bckgr_fit_, "RS0");
@@ -110,8 +146,15 @@ void ShapeFitter::FitBckgr(TH1F* histo)
 
 void ShapeFitter::DefineBckgrFunc(float left, float right)
 {
-  bckgr_fit_ =  new TF1("bckgr_fit", "pol3", left, right);
+//   bckgr_fit_ =  new TF1("bckgr_fit", "pol3", left, right);
+  const int Npar = 4;
+  bckgr_fit_ =  new TF1("bckgr_fit", BckgrShape, left, right, Npar);
   bckgr_fit_cov_ = new TMatrixDSym(bckgr_fit_->GetNpar());
+}
+
+double BckgrShape(double* x, double* par)
+{
+  return par[0] + par[1]*x[0] + par[2]*pow(x[0], 2) + par[3]*pow(x[0], 3);
 }
 
 void ShapeFitter::FitSgnl(TH1F* histo)
@@ -151,8 +194,9 @@ void ShapeFitter::DefineSgnlFunc(TH1F* histo, float left, float right)
 {
   const int Npar = 8;
   
-  MyFunctorShape myfuncsh;
-  sgnl_fit_ = new TF1("sgnl_fit", myfuncsh, left, right, Npar);
+//   MyFunctorShape myfuncsh;
+//   sgnl_fit_ = new TF1("sgnl_fit", myfuncsh, left, right, Npar);
+  sgnl_fit_ = new TF1("sgnl_fit", SgnlShape, left, right, Npar);
   sgnl_fit_ -> SetParameter(0, histo->Interpolate(ShapeFitter::mu) / TMath::Gaus(0, 0, ShapeFitter::sigma));
   sgnl_fit_ -> FixParameter(1, ShapeFitter::mu);
   sgnl_fit_ -> SetParameter(2, 0);
@@ -162,12 +206,16 @@ void ShapeFitter::DefineSgnlFunc(TH1F* histo, float left, float right)
   sgnl_fit_ -> SetParameter(5, histo->Interpolate(ShapeFitter::mu + x_shift) / TMath::Exp(-1000*x_shift));
   sgnl_fit_ -> SetParameter(6, 1000.);
   sgnl_fit_ -> SetParameter(7, -1000.);
-  
+    
   sgnl_fit_cov_ = new TMatrixDSym(sgnl_fit_->GetNpar());
 }
 
-double MyFunctorShape::operator()(double* x, double* par)
+// double MyFunctorShape::operator()(double* x, double* par)
+double SgnlShape(double* x, double* par)
 {
+  constexpr float x0_internal_ = 0.9e-3;
+  constexpr float x0_external_ = 1.3e-3;
+  
   const double factor_peak  = par[0];
   const double shift        = par[1]; // to be fixed at real peak position
   const double mu           = par[2]; // expected to be 0

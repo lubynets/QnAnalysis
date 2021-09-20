@@ -86,6 +86,7 @@ int main(int argc, char** argv)
   fileOut -> mkdir("sgnl_mc_and_sgnl_mc_fit");    // is chi2 of fit  (hchi2_sgnl_mc_fit)
   fileOut -> mkdir("sgnl_rec_and_sgnl_rec_fit");  // is chi2 of fit  (hchi2_sgnl_rec_fit)
   fileOut -> mkdir("sgnl_mc_and_sgnl_rec_fit");   // is chi2 between (hchi2_sgnl_mc_and_sgnl_rec_fit)
+  fileOut -> mkdir("all_and_all_fit");                // is chi2 between (hchi2_sgnl_mc_and_sgnl_rec_fit)
   
   for(int iC=0; iC<C_nbins; iC++)
     for(int iy=0; iy<y_nbins; iy++)
@@ -104,7 +105,6 @@ int main(int argc, char** argv)
         TCanvas c1("", "", 1500, 900);
         c1.cd();
         histobckgr -> Draw();
-//         sftr.GetFuncBckgr() -> Draw("same");
         sftr.GetGraphBckgr()->SetLineColor(kRed);
         sftr.GetGraphBckgr()->SetLineWidth(2);
         sftr.GetGraphBckgr()->SetFillStyle(3001);
@@ -140,7 +140,6 @@ int main(int argc, char** argv)
         c4.cd();
         sftr.GetHistoSgnl() -> SetLineColor(kBlue);
         sftr.GetHistoSgnl() -> Draw();
-//         sftr.GetFuncSgnl() -> Draw("same");
         sftr.GetGraphSgnl()->SetFillStyle(3001);
         sftr.GetGraphSgnl()->SetFillColor(kRed-4);
         sftr.GetGraphSgnl()->SetLineColor(kRed);
@@ -159,6 +158,17 @@ int main(int argc, char** argv)
         sftr.GetGraphSgnl()->SetLineWidth(2);
         sftr.GetGraphSgnl() -> Draw("l e3 same");
         c5.Write(binname.c_str());
+        
+        fileOut -> cd("all_and_all_fit");
+        TCanvas c6("", "", 1500, 900);
+        c6.cd();
+        histoall -> Draw();
+        sftr.GetGraphAll()->SetFillStyle(3001);
+        sftr.GetGraphAll()->SetFillColor(kRed-4);
+        sftr.GetGraphAll()->SetLineColor(kRed);
+        sftr.GetGraphAll()->SetLineWidth(2);
+        sftr.GetGraphAll() -> Draw("l e3 same");
+        c6.Write(binname.c_str());
         
         hchi2_bckgr_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, sftr.GetChi2BckgrFit());
         hchi2_bckgr_mc_and_bckgr_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTF1(histobckgr, sftr.GetFuncBckgr()));

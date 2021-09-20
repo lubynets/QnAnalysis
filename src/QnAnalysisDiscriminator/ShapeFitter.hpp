@@ -6,20 +6,24 @@
 #include "TMatrixDSym.h"
 #include "TGraphErrors.h"
 
-class MyFunctorShape
-{
-public:
-  
-  MyFunctorShape() = default;
-  virtual ~MyFunctorShape() = default;
-  
-  double operator()(double* x, double* par);
-  
-private:
-  
-  static constexpr float x0_internal_ = 0.9e-3;   // for lambda function need static constexpr instead of const. WHY?
-  static constexpr float x0_external_ = 1.3e-3;
-};
+// class MyFunctorShape
+// {
+// public:
+//   
+//   MyFunctorShape() = default;
+//   virtual ~MyFunctorShape() = default;
+//   
+//   double operator()(double* x, double* par);
+//   
+// private:
+//   
+//   static constexpr float x0_internal_ = 0.9e-3;   // for lambda function need static constexpr instead of const. WHY?
+//   static constexpr float x0_external_ = 1.3e-3;
+// };
+
+double BckgrShape(double* x, double* par);
+double SgnlShape(double* x, double* par);
+double AllShape(double* x, double* par);
 
 class ShapeFitter
 {
@@ -34,6 +38,8 @@ public:
   TF1* GetFuncSgnl() const { return sgnl_fit_; };
   TMatrixDSym* GetCovSgnl() const { return sgnl_fit_cov_; };                    // TODO need after debugging?
   TGraphErrors* GetGraphSgnl() const { return graph_sgnl_; };
+  TF1* GetFuncAll() const { return all_fit_; };
+  TGraphErrors* GetGraphAll() const { return graph_all_; };
   void Fit();
   float GetChi2BckgrFit() const { return chi2_bckgr_fit_ ; };
   float GetChi2SgnlFit() const { return chi2_sgnl_fit_; };
@@ -45,6 +51,7 @@ public:
 private:
   
   void DefineBckgrFunc(float left, float right);
+  void DefineAllFunc(float left, float right);
   TH1F* ExcludeInterval(TH1F* histo, float left, float right) const;
   void FitBckgr(TH1F* histo);
   TH1F* SubtractBckgr(TH1F* histo, std::pair<TF1*, TMatrixDSym*> f_and_cov, float left, float right) const;
@@ -52,16 +59,18 @@ private:
     
   TH1F* histo_all_{nullptr};
   TH1F* histo_sgnl_{nullptr};
-//   std::pair<TF1*, TMatrixDSym*> func_bckgr_{nullptr, nullptr};    // rename bckgr_fit_ (?)
   TF1* bckgr_fit_{nullptr};
   TMatrixDSym* bckgr_fit_cov_{nullptr};
   TGraphErrors* graph_bckgr_{nullptr};
-//   std::pair<TF1*, TMatrixDSym*> func_sgnl_{nullptr, nullptr};    // rename sgnl_fit_ (?)
   TF1* sgnl_fit_{nullptr};
   TMatrixDSym* sgnl_fit_cov_{nullptr};
   TGraphErrors* graph_sgnl_{nullptr};
+  TF1* all_fit_{nullptr};
+  TMatrixDSym* all_fit_cov_{nullptr};
+  TGraphErrors* graph_all_{nullptr};
   float chi2_bckgr_fit_{-799.};
   float chi2_sgnl_fit_{-799.};
+  float chi2_all_fit_{-799.};
   
   const float mu = 1.115683;                     //TODO remove this hardcode
   const float sigma = 0.00145786;  
