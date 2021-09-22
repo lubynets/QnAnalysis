@@ -31,7 +31,13 @@ void ShapeFitter::Fit()
   chi2_sgnl_fit_ = sgnl_fit_->GetChisquare() / sgnl_fit_->GetNDF();
   
   DefineAllFunc(left_external, right_external);
+  FitAll();
   graph_all_ = FuncWithErrors({all_fit_, all_fit_cov_});
+  chi2_all_fit_ = all_fit_->GetChisquare() / all_fit_->GetNDF();
+  
+  RedefineBckgrAndSgnl(left_external, right_external);
+  regraph_bckgr_ = FuncWithErrors({bckgr_refit_, nullptr});
+  regraph_sgnl_ = FuncWithErrors({sgnl_refit_, nullptr});  
 }
 
 TH1F* ShapeFitter::ExcludeInterval(TH1F* histo, float left, float right) const
@@ -95,7 +101,11 @@ TGraphErrors* ShapeFitter::FuncWithErrors(std::pair<TF1*, TMatrixDSym*> f_and_co
   while(x<=right)
   {
     const float y = f_and_cov.first->Eval(x);
-    const float ey = EvalError(&x, f_and_cov);
+    float ey;
+    if(f_and_cov.second != nullptr)
+      ey = EvalError(&x, f_and_cov);
+    else
+      ey = 0.;
     graph->SetPoint(i, x, y);
     graph->SetPointError(i, 0, ey);
     x += step;
@@ -105,9 +115,15 @@ TGraphErrors* ShapeFitter::FuncWithErrors(std::pair<TF1*, TMatrixDSym*> f_and_co
   return graph;
 }
 
+void ShapeFitter::FitAll()
+{
+  TFitResultPtr frptr = histo_all_ -> Fit(all_fit_, "RS0");
+  *all_fit_cov_ = frptr -> GetCovarianceMatrix();
+}
+
 void ShapeFitter::DefineAllFunc(float left, float right)
 {
-  const int Npar = 12;
+  const int Npar = 12;                                                        // TODO generalize # of parameters
   all_fit_ = new TF1("all_fit", AllShape, left, right, Npar);
   
   const int Npar_bckgr = 4;
@@ -131,6 +147,24 @@ void ShapeFitter::DefineAllFunc(float left, float right)
   }
   
   all_fit_cov_ = new TMatrixDSym(all_fit_->GetNpar());
+}
+
+void ShapeFitter::RedefineBckgrAndSgnl(float left, float right)
+{
+//   bckgr_refit_ = (TF1*) bckgr_fit_->Clone();                   // FIXME Clone is not working properly (function is cornery)
+//   sgnl_refit_ = (TF1*) sgnl_fit_->Clone();
+  
+  const int Npar_bckgr = bckgr_fit_ -> GetNpar();
+  const int Npar_sgnl = sgnl_fit_ -> GetNpar();  
+  
+  bckgr_refit_ = new TF1("bckgr_refit", BckgrShape, left, right, Npar_bckgr);
+  sgnl_refit_ = new TF1("sgnl_refit", SgnlShape, left, right, Npar_sgnl); 
+
+  for(int i=0; i<Npar_bckgr; i++)
+    bckgr_refit_ -> SetParameter(i, all_fit_->GetParameter(i));
+  
+  for(int i=0; i<Npar_sgnl; i++)
+    sgnl_refit_ -> SetParameter(i, all_fit_->GetParameter(Npar_bckgr+i));  
 }
 
 double AllShape(double* x, double* par)

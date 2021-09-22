@@ -33,11 +33,11 @@ int main(int argc, char** argv)
   const float mu = 1.115683;
   const float sigma = 0.00145786;
   
-  const int C_nbins = 3;
+  const int C_nbins = 3;                                                    // TODO rm hardcoded nbins
   const int y_nbins = 4;
   const int pT_nbins = 4;
   
-  double C_edges_array[] = {0, 20, 40, 100};
+  double C_edges_array[] = {0, 20, 40, 100};                                // TODO rm hardcoded binranges
   double y_edges_array[] = {1.02179, 1.42179, 1.82179, 2.22179, 2.62179};
   double pT_edges_array[] = {0.2, 0.5, 0.8, 1.1, 1.4};
   
@@ -55,6 +55,9 @@ int main(int argc, char** argv)
   // bckgr_rec_fit    fit of bckgr_rec
   // sgnl_rec         all minus bckgr_fit
   // sgnl_rec_fit     fit of sgnl_rec
+  // all_fit          fit of all with sum of s&b
+  // bckgr_refit      bckgr part of all_fit
+  // sgnl_refit       sgnl part of all_fit
   // We consider 2 types of chi2's: chi2 of fit and chi2 of difference between 2 histograms / functions / histogram and function
   //
   //***************************************************
@@ -77,6 +80,18 @@ int main(int argc, char** argv)
   TH3F hchi2_sgnl_mc_and_sgnl_rec_fit("hchi2_sgnl_mc_and_sgnl_rec_fit", "", C_nbins, C_edges, y_nbins, y_edges, pT_nbins, pT_edges);
   SetAxesNames(&hchi2_sgnl_mc_and_sgnl_rec_fit);
   
+  TH3F hchi2_all_and_all_fit("hchi2_all_and_all_fit", "", C_nbins, C_edges, y_nbins, y_edges, pT_nbins, pT_edges);
+  SetAxesNames(&hchi2_all_and_all_fit);
+  
+  TH3F hchi2_all_fit("hchi2_all_fit", "", C_nbins, C_edges, y_nbins, y_edges, pT_nbins, pT_edges);
+  SetAxesNames(&hchi2_all_fit);
+  
+  TH3F hchi2_bckgr_mc_and_bckgr_refit("hchi2_bckgr_mc_and_bckgr_refit", "", C_nbins, C_edges, y_nbins, y_edges, pT_nbins, pT_edges);
+  SetAxesNames(&hchi2_bckgr_mc_and_bckgr_refit);
+  
+  TH3F hchi2_sgnl_mc_and_sgnl_refit("hchi2_sgnl_mc_and_sgnl_refit", "", C_nbins, C_edges, y_nbins, y_edges, pT_nbins, pT_edges);
+  SetAxesNames(&hchi2_sgnl_mc_and_sgnl_refit);
+  
   ShapeContainerTensor sct;
   sct.SetFrame({C_nbins, y_nbins, pT_nbins});
   
@@ -86,7 +101,9 @@ int main(int argc, char** argv)
   fileOut -> mkdir("sgnl_mc_and_sgnl_mc_fit");    // is chi2 of fit  (hchi2_sgnl_mc_fit)
   fileOut -> mkdir("sgnl_rec_and_sgnl_rec_fit");  // is chi2 of fit  (hchi2_sgnl_rec_fit)
   fileOut -> mkdir("sgnl_mc_and_sgnl_rec_fit");   // is chi2 between (hchi2_sgnl_mc_and_sgnl_rec_fit)
-  fileOut -> mkdir("all_and_all_fit");                // is chi2 between (hchi2_sgnl_mc_and_sgnl_rec_fit)
+  fileOut -> mkdir("all_and_all_fit");            // is chi2 of fit  (hchi2_all_fit)
+  fileOut -> mkdir("bckgr_mc_and_bckgr_refit");   // is chi2 between (hchi2_bckgr_mc_and_bckgr_refit)
+  fileOut -> mkdir("sgnl_mc_and_sgnl_refit");     // is chi2 between (hchi2_sgnl_mc_and_sgnl_refit)
   
   for(int iC=0; iC<C_nbins; iC++)
     for(int iy=0; iy<y_nbins; iy++)
@@ -151,7 +168,6 @@ int main(int argc, char** argv)
         TCanvas c5("", "", 1500, 900);
         c5.cd();
         histosgnl -> Draw();
-//         sftr.GetFuncSgnl() -> Draw("same");
         sftr.GetGraphSgnl()->SetFillStyle(3001);
         sftr.GetGraphSgnl()->SetFillColor(kRed-4);
         sftr.GetGraphSgnl()->SetLineColor(kRed);
@@ -170,12 +186,38 @@ int main(int argc, char** argv)
         sftr.GetGraphAll() -> Draw("l e3 same");
         c6.Write(binname.c_str());
         
+        fileOut -> cd("bckgr_mc_and_bckgr_refit");
+        TCanvas c7("", "", 1500, 900);
+        c7.cd();
+        histobckgr -> Draw();
+        sftr.GetReGraphBckgr()->SetFillStyle(3001);
+        sftr.GetReGraphBckgr()->SetFillColor(kRed-4);
+        sftr.GetReGraphBckgr()->SetLineColor(kRed);
+        sftr.GetReGraphBckgr()->SetLineWidth(2);
+        sftr.GetReGraphBckgr() -> Draw("l e3 same");
+        c7.Write(binname.c_str());
+        
+        fileOut -> cd("sgnl_mc_and_sgnl_refit");
+        TCanvas c8("", "", 1500, 900);
+        c8.cd();
+        histosgnl -> Draw();
+        sftr.GetReGraphSgnl()->SetFillStyle(3001);
+        sftr.GetReGraphSgnl()->SetFillColor(kRed-4);
+        sftr.GetReGraphSgnl()->SetLineColor(kRed);
+        sftr.GetReGraphSgnl()->SetLineWidth(2);
+        sftr.GetReGraphSgnl() -> Draw("l e3 same");
+        c8.Write(binname.c_str());
+        
+        
         hchi2_bckgr_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, sftr.GetChi2BckgrFit());
         hchi2_bckgr_mc_and_bckgr_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTF1(histobckgr, sftr.GetFuncBckgr()));
         hchi2_sgnl_mc_and_sgnl_rec.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTH1F(histosgnl, sftr.GetHistoSgnl()));
         hchi2_sgnl_mc_fit.SetBinContent(iC+1, iy+1, ipT+1, sftr_sgnl_mc.GetFuncSgnl()->GetChisquare() / sftr_sgnl_mc.GetFuncSgnl()->GetNDF());
         hchi2_sgnl_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, sftr.GetChi2SgnlFit());
         hchi2_sgnl_mc_and_sgnl_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTF1(histosgnl, sftr.GetFuncSgnl()));
+        hchi2_all_fit.SetBinContent(iC+1, iy+1, ipT+1, sftr.GetChi2AllFit());
+        hchi2_bckgr_mc_and_bckgr_refit.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTF1(histobckgr, sftr.GetReFuncBckgr()));
+        hchi2_sgnl_mc_and_sgnl_refit.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTF1(histosgnl, sftr.GetReFuncSgnl()));
       }
   
   fileOut -> cd();
@@ -186,9 +228,14 @@ int main(int argc, char** argv)
   hchi2_sgnl_mc_fit.Write();
   hchi2_sgnl_rec_fit.Write();
   hchi2_sgnl_mc_and_sgnl_rec_fit.Write();
+  hchi2_all_fit.Write();
+  hchi2_bckgr_mc_and_bckgr_refit.Write();
+  hchi2_sgnl_mc_and_sgnl_refit.Write();
   fileOut -> Close();
   
   allfile -> Close();
+  sgnlfile -> Close();
+  bckgrfile -> Close();
   
   return 0;
 }
@@ -213,7 +260,7 @@ float GetChi2TH1FTF1(TH1F* histo, TF1* func)
     ndf++;
   }
   
-  ndf -= func->GetNpar();
+  ndf -= func->GetNumberFreeParameters();
   
   std::cout << "chi2/ndf = " << chi2 << " / " << ndf << "\n";
   
