@@ -115,8 +115,10 @@ int main(int argc, char** argv)
         histobckgr = (TH1F*) bckgrfile -> Get(binname.c_str());
         ShapeFitter sftr(histoall);
         sftr.Fit();
-        sct.SetShape(sftr.GetHistoSgnl(), sftr.GetFuncBckgr(), {iC, iy, ipT});
-        sct.SetChi2BckgrFit(sftr.GetChi2BckgrFit(), {iC, iy, ipT});
+//         sct.SetShape(histosgnl, histobckgr, {iC, iy, ipT});
+//         sct.SetShape(sftr.GetReHistoSgnl(), sftr.GetReHistoBckgr(), {iC, iy, ipT});                     // Problems with visualization of fitting - function is 0
+        sct.SetShape(sftr.GetReFuncSgnl(), sftr.GetReFuncBckgr(), {iC, iy, ipT});                     // Problems with visualization of fitting
+        sct.SetChi2BckgrFit(sftr.GetChi2BckgrFit(), {iC, iy, ipT});                                     // Why do I need it?
                 
         fileOut -> cd("bckgr_mc_and_bckgr_rec_fit");
         TCanvas c1("", "", 1500, 900);
@@ -190,6 +192,7 @@ int main(int argc, char** argv)
         TCanvas c7("", "", 1500, 900);
         c7.cd();
         histobckgr -> Draw();
+//         sftr.GetReHistoBckgr() -> Draw("same");
         sftr.GetReGraphBckgr()->SetFillStyle(3001);
         sftr.GetReGraphBckgr()->SetFillColor(kRed-4);
         sftr.GetReGraphBckgr()->SetLineColor(kRed);
@@ -201,20 +204,21 @@ int main(int argc, char** argv)
         TCanvas c8("", "", 1500, 900);
         c8.cd();
         histosgnl -> Draw();
+//         sftr.GetReHistoSgnl() -> Draw("same");
         sftr.GetReGraphSgnl()->SetFillStyle(3001);
         sftr.GetReGraphSgnl()->SetFillColor(kRed-4);
         sftr.GetReGraphSgnl()->SetLineColor(kRed);
         sftr.GetReGraphSgnl()->SetLineWidth(2);
         sftr.GetReGraphSgnl() -> Draw("l e3 same");
         c8.Write(binname.c_str());
-        
-        
+                
         hchi2_bckgr_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, sftr.GetChi2BckgrFit());
         hchi2_bckgr_mc_and_bckgr_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTF1(histobckgr, sftr.GetFuncBckgr()));
         hchi2_sgnl_mc_and_sgnl_rec.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTH1F(histosgnl, sftr.GetHistoSgnl()));
         hchi2_sgnl_mc_fit.SetBinContent(iC+1, iy+1, ipT+1, sftr_sgnl_mc.GetFuncSgnl()->GetChisquare() / sftr_sgnl_mc.GetFuncSgnl()->GetNDF());
         hchi2_sgnl_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, sftr.GetChi2SgnlFit());
         hchi2_sgnl_mc_and_sgnl_rec_fit.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTF1(histosgnl, sftr.GetFuncSgnl()));
+        hchi2_all_and_all_fit.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTF1(histoall, sftr.GetFuncAll()));
         hchi2_all_fit.SetBinContent(iC+1, iy+1, ipT+1, sftr.GetChi2AllFit());
         hchi2_bckgr_mc_and_bckgr_refit.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTF1(histobckgr, sftr.GetReFuncBckgr()));
         hchi2_sgnl_mc_and_sgnl_refit.SetBinContent(iC+1, iy+1, ipT+1, GetChi2TH1FTF1(histosgnl, sftr.GetReFuncSgnl()));
@@ -228,6 +232,7 @@ int main(int argc, char** argv)
   hchi2_sgnl_mc_fit.Write();
   hchi2_sgnl_rec_fit.Write();
   hchi2_sgnl_mc_and_sgnl_rec_fit.Write();
+  hchi2_all_and_all_fit.Write();
   hchi2_all_fit.Write();
   hchi2_bckgr_mc_and_bckgr_refit.Write();
   hchi2_sgnl_mc_and_sgnl_refit.Write();
@@ -262,7 +267,9 @@ float GetChi2TH1FTF1(TH1F* histo, TF1* func)
   
   ndf -= func->GetNumberFreeParameters();
   
-  std::cout << "chi2/ndf = " << chi2 << " / " << ndf << "\n";
+//   std::cout << "# of free parameters = " << func->GetNumberFreeParameters() << "\n";
+  
+  std::cout << "chi2/ndf h-f = " << chi2 << " / " << ndf << "\n";
   
   return chi2/ndf;
 }
@@ -281,7 +288,7 @@ float GetChi2TH1FTH1F(TH1F* histo1, TH1F* histo2)
     chi2 += (v1-v2)*(v1-v2)/(e1*e1 + e2*e2);
     ndf++;
   }
-  std::cout << "chi2/ndf = " << chi2 << " / " << ndf << "\n";
+  std::cout << "chi2/ndf h-h = " << chi2 << " / " << ndf << "\n";
   
   return chi2/ndf;
 }

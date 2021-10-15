@@ -17,11 +17,11 @@ void SetAxesNames(TH3F* histo,
 
 int main(int argc, char** argv)
 {
-  TString shapefilename="/home/user/cbmdir/working/qna/shapes/shapetensor.apr20.dcmqgsm.nopid.lightcuts1.set4.new.root";
+  TString shapefilename="/home/user/cbmdir/working/qna/shapes/shapetensor_fit.apr20.dcmqgsm.nopid.lightcuts1.set4.pol3.expos_gauss.smooth.allfit.root";
   TFile* shapefile = TFile::Open(shapefilename, "read");
   ShapeContainerTensor* shcntr = (ShapeContainerTensor*)shapefile -> Get("shapetensor");
   
-  TString v1filename="/home/user/cbmdir/working/qna/aXmass/cl.dcmqgsm.apr20.lightcuts1.nopid.set4.all.root";
+  TString v1filename="/home/user/cbmdir/working/qna/aXmass/cl.dcmqgsm.apr20.lightcuts1.nopid.set4.all.third1.root";
   TFile* v1file = TFile::Open(v1filename, "read");
   
 //   std::string component = "x1x1";
@@ -88,7 +88,9 @@ int main(int argc, char** argv)
         gr -> Draw();
         fitter.GetGraphFit()->SetFillStyle(3001);
         fitter.GetGraphFit()->SetFillColor(kRed-4);
-        fitter.GetGraphFit() -> Draw("e3 same");
+        fitter.GetGraphFit()->SetLineColor(kRed);
+        fitter.GetGraphFit()->SetLineWidth(2);
+        fitter.GetGraphFit() -> Draw("l e3 same");
         c1.Write(gr->GetName());
         
         hsignal.SetBinContent(iC+1, iy+1, ipT+1, fitter.GetFitParameters().at(0));

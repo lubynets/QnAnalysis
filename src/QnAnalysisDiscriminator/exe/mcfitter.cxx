@@ -9,17 +9,17 @@ std::string StringBinNumber(int number);
 
 int main(int argc, char** argv)
 {
-  TString sgnlfilename="/home/user/cbmdir/working/qna/aXmass/cl.dcmqgsm.apr20.lightcuts1.nopid.set4.now.sgnl_12.root";
-  TString bckgrfilename="/home/user/cbmdir/working/qna/aXmass/cl.dcmqgsm.apr20.lightcuts1.nopid.set4.now.bckgr.root";
+  TString sgnlfilename="/home/user/cbmdir/working/qna/aXmass/cl.dcmqgsm.apr20.lightcuts1.nopid.set4.sgnl_12.third1.root";
+  TString bckgrfilename="/home/user/cbmdir/working/qna/aXmass/cl.dcmqgsm.apr20.lightcuts1.nopid.set4.bckgr.third1.root";
 
   TFile* sgnlfile = TFile::Open(sgnlfilename, "read");
   TFile* bckgrfile = TFile::Open(bckgrfilename, "read");
   
-//   std::string component = "x1x1";
-  std::string component = "y1y1";
+  std::string component = "x1x1";
+//   std::string component = "y1y1";
   
-  std::string step = "PLAIN";
-//   std::string step = "RESCALED";
+//   std::string step = "PLAIN";
+  std::string step = "RESCALED";
   
   GraphExtractor sgnlgex;
   Qn::DataContainer<Qn::StatCollect,Qn::Axis<double>>* lambda_psi_sgnl = (Qn::DataContainer<Qn::StatCollect,Qn::Axis<double>>*)sgnlfile -> Get(("rec/" + step + "/u_rec_" + step + ".Q_psi_PLAIN." + component).c_str());

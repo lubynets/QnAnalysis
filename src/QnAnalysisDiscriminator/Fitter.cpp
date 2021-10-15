@@ -13,10 +13,10 @@ void Fitter::Fit()
   const float graphright = graph_v_ -> GetPointX(graph_v_->GetN()-1);
 
   MyFunctor funct(shape_);
-  TF1* f = new TF1("f", funct, graphleft-0.01, graphright+0.01, Npar);
+  TF1* f = new TF1("f", funct, graphleft-0.0001, graphright+0.0001, Npar);
   TMatrixDSym* cov = new TMatrixDSym(f->GetNpar());
      
-  TFitResultPtr frptr = graph_v_ -> Fit("f", "S");
+  TFitResultPtr frptr = graph_v_ -> Fit("f", "S0");
   *cov = frptr -> GetCovarianceMatrix();
   
   v_fit_ = {f, cov};
