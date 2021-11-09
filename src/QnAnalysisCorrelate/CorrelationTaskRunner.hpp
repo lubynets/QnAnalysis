@@ -9,7 +9,15 @@
 #include <utility>
 #include <vector>
 #include <string>
-#include <filesystem>
+
+#if defined(HAS_STD_FILESYSTEM)
+# include <filesystem>
+namespace fs = ::std::filesystem;
+#elif defined(HAS_BOOST_FILESYSTEM)
+# include <boost/filesystem.hpp>
+namespace fs = ::boost::filesystem;
+#endif
+
 
 #include <QnDataFrame.hpp>
 #include <TFile.h>
@@ -52,9 +60,9 @@ class CorrelationTaskRunner {
       } else if (component == kY) {
         return qv.y(harmonic);
       } else if (component == kCos) {
-        return qv.x(harmonic)/qv.mag(harmonic);
+        return qv.x(harmonic) / qv.mag(harmonic);
       } else if (component == kSin) {
-        return qv.y(harmonic)/qv.mag(harmonic);
+        return qv.y(harmonic) / qv.mag(harmonic);
       }
       __builtin_unreachable();
     }
@@ -91,7 +99,7 @@ class CorrelationTaskRunner {
     size_t arity{0};
     size_t n_axes{0};
     std::list<Correlation> correlations;
-    std::filesystem::path output_folder;
+    fs::path output_folder;
   };
 
   struct bad_config_file : public std::exception {
@@ -105,7 +113,7 @@ class CorrelationTaskRunner {
   struct bad_qvector_weight : public std::exception {
   };
 
-public:
+ public:
   static constexpr size_t MAX_ARITY = 8;
   static constexpr size_t MAX_AXES = 4;
 
@@ -115,11 +123,11 @@ public:
 
   void Run();
 
-private:
+ private:
   std::shared_ptr<TTree> GetTree();
   std::shared_ptr<ROOT::RDataFrame> GetRDF();
   void LookupConfiguration();
-  bool LoadConfiguration(const std::filesystem::path &path);
+  bool LoadConfiguration(const fs::path &path);
 
   static std::vector<Correlation> GetTaskCombinations(const CorrelationTask &args);
 
@@ -168,14 +176,13 @@ private:
   template<size_t NAxes>
   static bool PredicateNAxes(const CorrelationTask &t) { return t.axes.size() == NAxes; }
 
-  static TDirectory *mkcd(const std::filesystem::path &path, TDirectory &root_dir);
+  static TDirectory *mkcd(const fs::path &path, TDirectory &root_dir);
 
   static std::string GenCorrelationMeta(const Correlation &c);
 
   static QVectorComponentFct GetQVectorComponentFct(const CorrelationArg &arg);
 
   static QVectorWeightFct GetQVectorWeightFct(const CorrelationArg &arg);
-
 
   template<size_t I>
   using IndexedQVectorArg = const QVector &;
@@ -191,7 +198,6 @@ private:
 
   /**
    * @brief Takes task config and initializes IO
-   *        TODO shrink as possible
    * @tparam Arity
    * @tparam NAxis
    * @param t
@@ -219,7 +225,7 @@ private:
     auto df = GetRDF();
     auto df_sampled = Qn::Correlation::Resample(*df, t.n_samples);
 
-    result->output_folder = std::filesystem::path(t.output_folder);
+    result->output_folder = fs::path(t.output_folder);
     if (result->output_folder.is_relative()) {
       throw std::runtime_error("Output folder must be an absolute path");
     }
@@ -231,19 +237,23 @@ private:
       std::copy(std::begin(correlation.argument_names), std::end(correlation.argument_names),
                 std::begin(args_list_array));
 
-      auto booked_action = Qn::MakeAverageHelper(Qn::Correlation::MakeCorrelationAction(
-          correlation.meta_key,
-          BuildFunction(GetQVectorComponentFct, correlation, std::make_index_sequence<Arity>()),
-          BuildFunction(GetQVectorWeightFct, correlation, std::make_index_sequence<Arity>()),
-          use_weights,
-          args_list_array,
-          axes_config,
-          t.n_samples)).BookMe(df_sampled);
+      try {
+        auto booked_action = Qn::MakeAverageHelper(Qn::Correlation::MakeCorrelationAction(
+            correlation.meta_key,
+            BuildFunction(GetQVectorComponentFct, correlation, std::make_index_sequence<Arity>()),
+            BuildFunction(GetQVectorWeightFct, correlation, std::make_index_sequence<Arity>()),
+            use_weights,
+            args_list_array,
+            axes_config,
+            t.n_samples)).BookMe(df_sampled);
 
-      correlation.result_ptr = booked_action;
+        correlation.result_ptr = booked_action;
 
-      result->correlations.emplace_back(correlation);
-      Info(__func__, "%s", correlation.meta_key.c_str());
+        result->correlations.emplace_back(correlation);
+        Info(__func__, "%s", correlation.meta_key.c_str());
+      } catch (std::exception &e) {
+        Warning(__func__, "Skipping correlation: %s", e.what());
+      }
     }
 
     result->arity = Arity;
@@ -277,11 +287,11 @@ private:
 
   void InitializeTasks();
 
-  std::filesystem::path configuration_file_path_{};
+  fs::path configuration_file_path_{};
   std::string configuration_node_name_{};
   std::string output_file_;
 
-  std::filesystem::path input_file_name_;
+  fs::path input_file_name_;
   std::string input_tree_;
 
   std::vector<CorrelationTask> config_tasks_;
