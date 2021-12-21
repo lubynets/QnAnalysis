@@ -1,0 +1,91 @@
+_layouts:
+  - &layout-psd1
+    [ 18,19,24,25 ]
+  - &layout-psd2
+    [ 11,12,13,14,17,20,23,26,29,30,31,32 ]
+  - &layout-psd3
+    [ 0,1,2,3,4,5,6,7,8,9,10,15,16,21,22,27,28,33,34,35,36,37,38,39,40,41,42,43 ]
+    
+psd_analysis:
+  event-variables:
+    - AnaEventHeader/centrality_tracks
+  axes:
+    - { name: AnaEventHeader/centrality_tracks, bin-edges: [0,5,10,15,25,35,45,60,100]}
+  q-vectors:
+    - name: psd1
+      _from: &reference-base-detector
+        type: channel
+        phi: PsdModules/phi
+        weight: PsdModules/signal
+        norm: m
+        corrections:
+          - recentering
+          - twist-and-rescale
+        qa:
+          - {name: PsdModules/phi, nb: 100, lo: -3.1415926, hi: 3.1415926}
+          - {name: PsdModules/signal, nb: 100, lo: 0, hi: 100}
+      channel-ids: *layout-psd1
+    - name: psd2
+      _from: *reference-base-detector
+      channel-ids: *layout-psd2
+    - name: psd3
+      _from: *reference-base-detector
+      channel-ids: *layout-psd3
+    - name: Q_psi
+      type: psi
+      phi:  SimEventHeader/psi_RP
+      weight: Ones
+      norm: m
+      
+#-----------------------------------------------------------------------------------------
+
+_detectors: &detectors
+  - name: psd1
+    tags: [ reference ]
+  - name: psd2
+    tags: [ reference ]
+  - name: psd3
+    tags: [ reference ]
+  - name: Q_psi
+    tags: [ psi ]
+  
+_axes:
+  - &centrality
+    name: AnaEventHeader_centrality_tracks
+    bin-edges: [0,5,10,15,25,35,45,60,100]
+_components:
+  - &sp_components
+    [ x1,y1 ]
+    
+_queries:
+  - &query_psd
+    tags: { any-in: [reference] }
+  - &query_psi
+    name: { equals: Q_psi }
+    
+_task_args:
+  - &ta_psd
+    query: *query_psd
+    query-list: *detectors
+    correction-steps: [plain, recentered, twist, rescaled]
+    components: *sp_components
+    weight: ones
+  - &ta_psi
+    query: *query_psi
+    query-list: *detectors
+    correction-steps: [plain]
+    components: *sp_components
+    weight: ones
+    
+_tasks:
+  - args: [*ta_psd, *ta_psi ]
+    n-samples: 50
+    weights-type: reference
+    folder: "/Qpsi"
+    axes: [ *centrality ]
+  - args: [*ta_psd, *ta_psd ]
+    n-samples: 50
+    weights-type: reference
+    folder: "/QQ"
+    axes: [ *centrality ]
+    
