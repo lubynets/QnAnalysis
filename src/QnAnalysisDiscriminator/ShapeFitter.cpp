@@ -143,7 +143,7 @@ void ShapeFitter::FitAll()
 void ShapeFitter::DefineAllFunc(float left, float right)
 {
   const int Npar_bckgr = 4;
-  const int Npar_sgnl = 10;
+  const int Npar_sgnl = 8;
   const int Npar = Npar_bckgr+Npar_sgnl;                                                        // TODO generalize # of parameters
   
   all_fit_ = new TF1("all_fit", AllShape, left, right, Npar);
@@ -225,6 +225,58 @@ void ShapeFitter::FitSgnl(TH1F* histo)
   *sgnl_fit_cov_ = frptr -> GetCovarianceMatrix();
 }
 
+//************ double-side crystal ball function ***************************************
+
+double SgnlShape(double* x, double* par)
+{
+  double factor = par[0];
+  double shift  = par[1]; // to be fixed at real peak position
+  double mu     = par[2];
+  double sigma  = par[3];
+  double a1     = par[4];
+  double n1     = par[5];
+  double a2     = par[6];
+  double n2     = par[7];
+  
+  double u = (x[0]-shift-mu)/sigma;
+  double A1 = TMath::Power(n1/a1, n1)*TMath::Exp(-a1*a1/2);
+  double A2 = TMath::Power(n2/a2, n2)*TMath::Exp(-a2*a2/2);
+  double B1 = n1/a1 - a1;
+  double B2 = n2/a2 - a2;
+  
+  if(u<-a1)
+    return factor*A1*TMath::Power((B1-u), -n1);
+  else if(u>=-a1 && u<a2)
+    return factor*TMath::Exp(-u*u/2);
+  else if(u>=a2)
+    return factor*A2*TMath::Power((B2+u), -n2);
+  else
+    return -1.;  
+}
+
+void ShapeFitter::DefineSgnlFunc(TH1F* histo, float left, float right)
+{
+  const int Npar = 8;
+  sgnl_fit_ = new TF1("sgnl_fit", SgnlShape, left, right, Npar);
+  sgnl_fit_ -> SetParameter(0, histo->Interpolate(ShapeFitter::mu));
+  sgnl_fit_ -> FixParameter(1, ShapeFitter::mu);
+  sgnl_fit_ -> SetParameter(2, 0);
+  sgnl_fit_ -> SetParameter(3, ShapeFitter::sigma);
+  sgnl_fit_ -> SetParameter(4, 1.);
+  sgnl_fit_ -> SetParameter(5, 1.);
+  sgnl_fit_ -> SetParameter(6, 1.);
+  sgnl_fit_ -> SetParameter(7, 1.);
+  sgnl_fit_ -> SetParLimits(0, 0, 10*histo->Interpolate(ShapeFitter::mu));
+  sgnl_fit_ -> SetParLimits(4, 0, 10);
+  sgnl_fit_ -> SetParLimits(5, 1, 100);
+  sgnl_fit_ -> SetParLimits(6, 1, 100);
+  sgnl_fit_ -> SetParLimits(7, 1, 100);
+    
+  sgnl_fit_cov_ = new TMatrixDSym(sgnl_fit_->GetNpar());
+}
+
+//**************************************************************************************
+
 // //********** two expos and gauss ******************************************************
 // void ShapeFitter::DefineSgnlFunc(TH1F* histo, float left, float right)
 // {
@@ -289,70 +341,70 @@ void ShapeFitter::FitSgnl(TH1F* histo)
 // }
 // //*************************************************************************************
 
-//********** two expos and lorentz ****************************************************
-void ShapeFitter::DefineSgnlFunc(TH1F* histo, float left, float right)
-{
-  const int Npar = 10;
-  
-  sgnl_fit_ = new TF1("sgnl_fit", SgnlShape, left, right, Npar);
-  sgnl_fit_ -> SetParameter(0, histo->Interpolate(ShapeFitter::mu) / TMath::CauchyDist(0, 0, ShapeFitter::sigma));
-  sgnl_fit_ -> FixParameter(1, ShapeFitter::mu);
-  sgnl_fit_ -> SetParameter(2, 0);
-  sgnl_fit_ -> SetParameter(3, ShapeFitter::sigma);
-  const float x_shift = 1.3e-3;     // point where Exp() is pre-defined
-  sgnl_fit_ -> SetParameter(4, histo->Interpolate(ShapeFitter::mu - x_shift) / TMath::Exp(-1000*x_shift));
-  sgnl_fit_ -> SetParameter(5, histo->Interpolate(ShapeFitter::mu + x_shift) / TMath::Exp(-1000*x_shift));
-  sgnl_fit_ -> SetParameter(6, 1000.);
-  sgnl_fit_ -> SetParameter(7, -1000.);
-  sgnl_fit_ -> FixParameter(8, 0.);
-  sgnl_fit_ -> FixParameter(9, 0.);
-  
-  sgnl_fit_cov_ = new TMatrixDSym(sgnl_fit_->GetNpar());
-}
-
-double SgnlShape(double* x, double* par)
-{
-  constexpr float x0_internal_ = 0.9e-3;
-  constexpr float x0_external_ = 1.3e-3;
-  
-  const double factor_peak  = par[0];
-  const double shift        = par[1]; // to be fixed at real peak position
-  const double mu           = par[2]; // expected to be 0
-  const double sigma        = par[3];
-  const double factor_left  = par[4];
-  const double factor_right = par[5];
-  const double k_left       = par[6];
-  const double k_right      = par[7];
-  const double k_left_sq    = par[8];
-  const double k_right_sq   = par[9];
-  
-  const double xx = x[0] - shift;
-  
-  auto alpha = [xx]           // fraction of Peak funkcion in transition region
-  {
-    double ksi = std::abs(xx);
-    if(ksi<x0_internal_)
-      return 1.;
-    else if(ksi>x0_external_)
-      return 0.;
-    else
-      return (x0_external_ - ksi) / (x0_external_ - x0_internal_);
-  };
-  
-  if(xx < -x0_external_)
-    return factor_left*TMath::Exp(k_left*xx + k_left_sq*xx*xx);
-  else if(xx > x0_external_)
-    return factor_right*TMath::Exp(k_right*xx + k_right_sq*xx*xx);
-  else if(std::abs(xx) < x0_internal_)
-    return factor_peak*TMath::CauchyDist(xx, mu, sigma);
-  else if(xx>x0_internal_ && xx<x0_external_)
-    return alpha()*factor_peak*TMath::CauchyDist(xx, mu, sigma) + (1 - alpha())*factor_right*TMath::Exp(k_right*xx + k_right_sq*xx*xx);
-  else if(xx<-x0_internal_ && xx>-x0_external_)
-    return alpha()*factor_peak*TMath::CauchyDist(xx, mu, sigma) + (1 - alpha())*factor_left*TMath::Exp(k_left*xx + k_left_sq*xx*xx);
-  else
-    return 0.;
-}
-//*************************************************************************************
+// //********** two expos and lorentz ****************************************************
+// void ShapeFitter::DefineSgnlFunc(TH1F* histo, float left, float right)
+// {
+//   const int Npar = 10;
+//   
+//   sgnl_fit_ = new TF1("sgnl_fit", SgnlShape, left, right, Npar);
+//   sgnl_fit_ -> SetParameter(0, histo->Interpolate(ShapeFitter::mu) / TMath::CauchyDist(0, 0, ShapeFitter::sigma));
+//   sgnl_fit_ -> FixParameter(1, ShapeFitter::mu);
+//   sgnl_fit_ -> SetParameter(2, 0);
+//   sgnl_fit_ -> SetParameter(3, ShapeFitter::sigma);
+//   const float x_shift = 1.3e-3;     // point where Exp() is pre-defined
+//   sgnl_fit_ -> SetParameter(4, histo->Interpolate(ShapeFitter::mu - x_shift) / TMath::Exp(-1000*x_shift));
+//   sgnl_fit_ -> SetParameter(5, histo->Interpolate(ShapeFitter::mu + x_shift) / TMath::Exp(-1000*x_shift));
+//   sgnl_fit_ -> SetParameter(6, 1000.);
+//   sgnl_fit_ -> SetParameter(7, -1000.);
+//   sgnl_fit_ -> FixParameter(8, 0.);
+//   sgnl_fit_ -> FixParameter(9, 0.);
+//   
+//   sgnl_fit_cov_ = new TMatrixDSym(sgnl_fit_->GetNpar());
+// }
+// 
+// double SgnlShape(double* x, double* par)
+// {
+//   constexpr float x0_internal_ = 0.9e-3;
+//   constexpr float x0_external_ = 1.3e-3;
+//   
+//   const double factor_peak  = par[0];
+//   const double shift        = par[1]; // to be fixed at real peak position
+//   const double mu           = par[2]; // expected to be 0
+//   const double sigma        = par[3];
+//   const double factor_left  = par[4];
+//   const double factor_right = par[5];
+//   const double k_left       = par[6];
+//   const double k_right      = par[7];
+//   const double k_left_sq    = par[8];
+//   const double k_right_sq   = par[9];
+//   
+//   const double xx = x[0] - shift;
+//   
+//   auto alpha = [xx]           // fraction of Peak funkcion in transition region
+//   {
+//     double ksi = std::abs(xx);
+//     if(ksi<x0_internal_)
+//       return 1.;
+//     else if(ksi>x0_external_)
+//       return 0.;
+//     else
+//       return (x0_external_ - ksi) / (x0_external_ - x0_internal_);
+//   };
+//   
+//   if(xx < -x0_external_)
+//     return factor_left*TMath::Exp(k_left*xx + k_left_sq*xx*xx);
+//   else if(xx > x0_external_)
+//     return factor_right*TMath::Exp(k_right*xx + k_right_sq*xx*xx);
+//   else if(std::abs(xx) < x0_internal_)
+//     return factor_peak*TMath::CauchyDist(xx, mu, sigma);
+//   else if(xx>x0_internal_ && xx<x0_external_)
+//     return alpha()*factor_peak*TMath::CauchyDist(xx, mu, sigma) + (1 - alpha())*factor_right*TMath::Exp(k_right*xx + k_right_sq*xx*xx);
+//   else if(xx<-x0_internal_ && xx>-x0_external_)
+//     return alpha()*factor_peak*TMath::CauchyDist(xx, mu, sigma) + (1 - alpha())*factor_left*TMath::Exp(k_left*xx + k_left_sq*xx*xx);
+//   else
+//     return 0.;
+// }
+// //*************************************************************************************
 
 // //********** two expos and voigt *********************************************************
 // void ShapeFitter::DefineSgnlFunc(TH1F* histo, float left, float right)

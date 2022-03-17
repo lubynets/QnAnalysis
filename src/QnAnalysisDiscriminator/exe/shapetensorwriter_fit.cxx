@@ -18,9 +18,9 @@ void SetAxesNames(TH3F* histo,
 
 int main(int argc, char** argv)
 {
-  TString allfilename="/home/user/cbmdir/working/qna/shapes/out.mass3D.apr20.dcmqgsm.nopid.lightcuts1.set4.all.root";
-  TString sgnlfilename="/home/user/cbmdir/working/qna/shapes/out.mass3D.apr20.dcmqgsm.nopid.lightcuts1.set4.sgnl_12.root";
-  TString bckgrfilename="/home/user/cbmdir/working/qna/shapes/out.mass3D.apr20.dcmqgsm.nopid.lightcuts1.set4.bckgr.root";
+  TString allfilename="/home/user/cbmdir/working/qna/OLD/shapes/out.mass3D.apr20.dcmqgsm.nopid.lightcuts1.set4.all.root";
+  TString sgnlfilename="/home/user/cbmdir/working/qna/OLD/shapes/out.mass3D.apr20.dcmqgsm.nopid.lightcuts1.set4.sgnl_12.root";
+  TString bckgrfilename="/home/user/cbmdir/working/qna/OLD/shapes/out.mass3D.apr20.dcmqgsm.nopid.lightcuts1.set4.bckgr.root";
   
   TFile* allfile = TFile::Open(allfilename, "read");
   TFile* sgnlfile = TFile::Open(sgnlfilename, "read");

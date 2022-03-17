@@ -17,11 +17,11 @@ void SetAxesNames(TH3F* histo,
 
 int main(int argc, char** argv)
 {
-  TString shapefilename="/home/user/cbmdir/working/qna/shapes/shapetensor_fit.apr20.dcmqgsm.nopid.lightcuts1.set4.pol3.expos_gauss.smooth.allfit.root";
+  TString shapefilename="/home/user/cbmdir/working/qna/OLD/shapes/shapetensor_fit.apr20.dcmqgsm.nopid.lightcuts1.set4.pol3.expos_gauss.smooth.allfit.root";
   TFile* shapefile = TFile::Open(shapefilename, "read");
   ShapeContainerTensor* shcntr = (ShapeContainerTensor*)shapefile -> Get("shapetensor");
   
-  TString v1filename="/home/user/cbmdir/working/qna/aXmass/cl.dcmqgsm.apr20.lightcuts1.nopid.set4.all.third1.root";
+  TString v1filename="/home/user/cbmdir/working/qna/OLD/aXmass/cl.dcmqgsm.apr20.lightcuts1.nopid.set4.all.third1.root";
   TFile* v1file = TFile::Open(v1filename, "read");
   
 //   std::string component = "x1x1";
